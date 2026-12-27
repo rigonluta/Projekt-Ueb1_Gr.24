@@ -1,0 +1,35 @@
+/* Ngjyrat: blu si tabela e rrugës, e verdhë si vija e saj. */
+:root {
+  --blue: #0b4aa8; --yellow: #ffc629; --bg: #f1f4f8; --card: #fff; --soft: #e6ebf2;
+  --text: #141a22; --muted: #55606e; --line: #8793a3; --link: #0b4aa8; --red: #b3261e;
+}
+[data-theme='dark'] {
+  --blue: #1557bd; --bg: #12161b; --card: #1b2128; --soft: #272f39;
+  --text: #edf1f6; --muted: #a5b0be; --line: #728093; --link: #8db8ff; --red: #ffb4ab;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.5 'Overpass Variable', sans-serif; }
+h1, h2, h3, p { margin: 0; line-height: 1.2; }
+main { min-height: 85vh; }
+a { color: var(--link); }
+:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+.wrap { width: min(1100px, 100% - 2rem); margin-inline: auto; }
+.page { padding-block: 2rem 4rem; display: grid; gap: 1.5rem; }
+.card { background: var(--card); border-radius: 16px; padding: 1.25rem; display: grid; gap: 1rem; align-content: start; }
+.card.wrap { margin-block: 2rem; }
+.muted { color: var(--muted); }
+.error { color: var(--red); font-weight: 600; }
+
+.navbar { display: flex; align-items: center; gap: clamp(0.6rem, 2vw, 1.2rem); min-height: 64px; white-space: nowrap; }
+.navbar a { color: inherit; font-weight: 600; text-decoration: none; }
+.navbar .active { border-bottom: 3px solid var(--yellow); }
+.navbar .logo { display: flex; gap: 0.5rem; margin-right: auto; font-size: 1.4rem; font-weight: 900; }
+footer { background: #12161b; color: #c3ccd7; padding-block: 2rem; }
+footer a { color: #fff; }
+
+button, .btn { padding: 0.7rem 1.2rem; border: 0; border-radius: 10px; background: var(--yellow); color: #1b1a12; font: inherit; font-weight: 700; text-decoration: none; text-align: center; cursor: pointer; }
+button:disabled { opacity: 0.5; }
+.navbar .theme { background: var(--soft); color: var(--text); padding: 0.5rem 0.7rem; }
+label { display: grid; gap: 0.3rem; font-weight: 600; }
+input, select { width: 100%; min-height: 46px; padding: 0.5rem 0.7rem; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: inherit; font: inherit; }
