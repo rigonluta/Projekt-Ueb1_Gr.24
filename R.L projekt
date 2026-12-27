@@ -1,0 +1,236 @@
+<!DOCTYPE html><html lang="sq"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pjesa 4 Rigon Luta</title><style>*{box-sizing:border-box}body{margin:0;font:17px/1.55 system-ui,sans-serif;color:#14181d;background:#fff}main{max-width:860px;margin:auto;padding:20px 16px 60px}
+h1{font-size:1.7rem;line-height:1.2;color:#0b4aa8}h2{margin-top:2em;font-size:1.25rem}code{background:#eaf0f8;padding:1px 5px;border-radius:4px;font-size:.9em;overflow-wrap:anywhere}
+details{border:1px solid #c6d0dc;border-radius:8px;margin:10px 0}summary{padding:12px 14px;cursor:pointer;font-weight:600;overflow-wrap:anywhere}
+.k{margin:0 14px 10px;padding:10px 16px;border:0;border-radius:6px;background:#ffc52b;color:#14181d;font:600 1rem system-ui;cursor:pointer}pre{margin:0;padding:14px;overflow-x:auto;background:#14181d;color:#e8edf3;font:13px/1.5 monospace;border-radius:0 0 8px 8px;tab-size:2}
+.f{border:1px solid #c6d0dc;border-radius:10px;margin:14px 0;overflow:hidden}.f h3{margin:0;padding:14px 14px 8px;font-size:1.05rem;overflow-wrap:anywhere}
+.b{display:flex;flex-wrap:wrap;gap:8px;padding:0 14px 14px}.b .k{margin:0}.k.n{background:#dfe8f5}.k.ok{background:#bfe8cd}
+.f details{border:0;border-top:1px solid #c6d0dc;border-radius:0;margin:0}.f summary{font-weight:400}:focus-visible{outline:3px solid #0b4aa8;outline-offset:2px}</style></head><body><main><h1>Pjesa 4: Rezervimi (Rigon Luta)</h1><h2>Si i vendos skedarët</h2><ol><li>Hape këtë faqe në kompjuter, dhe dosjen <code>udha</code> në VS Code.</li>
+<li>Kliko <strong>1. Kopjo emrin</strong>. Në VS Code kliko New File, bëj Ctrl+V dhe Enter.</li>
+<li>Kliko <strong>2. Kopjo kodin</strong>. Në skedarin e hapur bëj Ctrl+V, pastaj Ctrl+S.</li>
+<li>Përsërite për çdo skedar. Butoni bëhet i gjelbër kur e ke kopjuar.</li></ol><section class="f"><h3>Skedari 1 nga 5: server/bookings.js</h3><div class="b"><button class="k n" type="button" data-n="server/bookings.js">1. Kopjo emrin</button><button class="k" type="button">2. Kopjo kodin</button></div><details><summary>Shiko kodin</summary><pre>
+import { Router } from &#x27;express&#x27;;
+import { randomBytes } from &#x27;node:crypto&#x27;;
+import { fail, read, update } from &#x27;./storage.js&#x27;;
+
+const router = Router();
+const today = () =&gt; new Date().toLocaleDateString(&#x27;en-CA&#x27;, { timeZone: &#x27;Europe/Belgrade&#x27; });
+
+// Dy rezervime përplasen kur secili fillon para se të mbarojë tjetri.
+export const overlaps = (start, end, b) =&gt; start &lt; b.end &amp;&amp; end &gt; b.start;
+
+export function calculatePrice(pricePerDay, start, end) {
+  const days = Math.round((new Date(end) - new Date(start)) / 86400000);
+  const discount = days &gt;= 7 ? 0.1 : 0; // 10% nga 7 ditë
+  return { days, total: Math.round(days * pricePerDay * (1 - discount) * 100) / 100 };
+}
+
+function checkDates(start, end) {
+  const isDate = (d) =&gt; /^\d{4}-\d{2}-\d{2}$/.test(d) &amp;&amp; !isNaN(new Date(d));
+  if (!isDate(start) || !isDate(end)) throw fail(400, &#x27;Zgjidh të dy datat.&#x27;);
+  if (start &lt; today()) throw fail(400, &#x27;Data e marrjes ka kaluar.&#x27;);
+  if (end &lt;= start) throw fail(400, &#x27;Kthimi duhet të jetë pas marrjes.&#x27;);
+  if (calculatePrice(1, start, end).days &gt; 30) throw fail(400, &#x27;Më së shumti 30 ditë.&#x27;);
+}
+
+export const isFree = (bookings, id, start, end) =&gt;
+  !bookings.some((b) =&gt; b.carId === id &amp;&amp; b.status === &#x27;confirmed&#x27; &amp;&amp; overlaps(start, end, b));
+
+async function freeCars(bookings, start, end) {
+  checkDates(start, end);
+  return (await read(&#x27;cars&#x27;)).filter((c) =&gt; c.available &amp;&amp; isFree(bookings, c.id, start, end));
+}
+
+router.get(&#x27;/available&#x27;, async (req, res) =&gt; {
+  res.json(await freeCars(await read(&#x27;bookings&#x27;), req.query.start, req.query.end));
+});
+
+// Çmimin e llogarit serveri; ekrani vetëm e shfaq.
+router.get(&#x27;/price&#x27;, async (req, res) =&gt; {
+  const { carId, start, end } = req.query;
+  const car = (await freeCars(await read(&#x27;bookings&#x27;), start, end)).find((c) =&gt; c.id === carId);
+  if (!car) throw fail(409, &#x27;Makina është e zënë për këto data.&#x27;);
+  res.json(calculatePrice(car.pricePerDay, start, end));
+});
+
+router.post(&#x27;/&#x27;, async (req, res) =&gt; {
+  const { carId, start, end, name, email, phone } = req.body || {};
+  if (!name || !email || !phone) throw fail(400, &#x27;Plotëso emrin, emailin dhe telefonin.&#x27;);
+  // Kontrolli dhe ruajtja bëhen bashkë, prandaj s&#x27;ka rezervim të dyfishtë.
+  const code = await update(&#x27;bookings&#x27;, async (bookings) =&gt; {
+    const car = (await freeCars(bookings, start, end)).find((c) =&gt; c.id === carId);
+    if (!car) throw fail(409, &#x27;Makina është e zënë për këto data.&#x27;);
+    const booking = { code: &#x27;UD-&#x27; + randomBytes(4).toString(&#x27;hex&#x27;).toUpperCase(), carId, car: `${car.brand} ${car.model}`, start, end, name, email, phone, status: &#x27;confirmed&#x27;, ...calculatePrice(car.pricePerDay, start, end) };
+    bookings.push(booking);
+    return booking.code;
+  });
+  res.status(201).json({ code });
+});
+
+export function find(bookings, code) {
+  const booking = bookings.find((b) =&gt; b.code === code.trim().toUpperCase());
+  if (!booking) throw fail(404, &#x27;Nuk ka rezervim me këtë kod.&#x27;);
+  return booking;
+}
+
+router.get(&#x27;/:code&#x27;, async (req, res) =&gt; {
+  const { email, phone, ...booking } = find(await read(&#x27;bookings&#x27;), req.params.code);
+  res.json(booking); // pa email dhe telefon
+});
+
+router.post(&#x27;/:code/cancel&#x27;, async (req, res) =&gt; {
+  await update(&#x27;bookings&#x27;, (bookings) =&gt; {
+    const booking = find(bookings, req.params.code);
+    if (booking.email !== req.body?.email) throw fail(403, &#x27;Emaili nuk përputhet.&#x27;);
+    if (booking.status !== &#x27;confirmed&#x27; || booking.start &lt;= today()) throw fail(409, &#x27;Ky rezervim nuk mund të anulohet më.&#x27;);
+    booking.status = &#x27;cancelled&#x27;;
+  });
+  res.json({ ok: true });
+});
+
+export default router;
+</pre></details></section>
+<section class="f"><h3>Skedari 2 nga 5: server/data/bookings.json</h3><div class="b"><button class="k n" type="button" data-n="server/data/bookings.json">1. Kopjo emrin</button><button class="k" type="button">2. Kopjo kodin</button></div><details><summary>Shiko kodin</summary><pre>
+[]
+</pre></details></section>
+<section class="f"><h3>Skedari 3 nga 5: client/src/Booking.jsx</h3><div class="b"><button class="k n" type="button" data-n="client/src/Booking.jsx">1. Kopjo emrin</button><button class="k" type="button">2. Kopjo kodin</button></div><details><summary>Shiko kodin</summary><pre>
+import { useState } from &#x27;react&#x27;;
+import { useNavigate, useParams, useSearchParams } from &#x27;react-router-dom&#x27;;
+import { api, useApi } from &#x27;./api.js&#x27;;
+import { day } from &#x27;./dates.js&#x27;;
+
+export default function Booking() {
+  const { id } = useParams();
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const [form, setForm] = useState({
+    start: params.get(&#x27;start&#x27;) || day(1), end: params.get(&#x27;end&#x27;) || day(4), name: &#x27;&#x27;, email: &#x27;&#x27;, phone: &#x27;&#x27;,
+  });
+  const [error, setError] = useState(&#x27;&#x27;);
+  const { data: car } = useApi(`/cars/${id}`);
+  const price = useApi(`/bookings/price?carId=${id}&amp;start=${form.start}&amp;end=${form.end}`);
+
+  // I njëjti funksion për të gjitha fushat.
+  const field = (name, label, type) =&gt; (
+    &lt;label&gt;{label}
+      &lt;input type={type} required value={form[name]} min={type === &#x27;date&#x27; ? day(0) : undefined}
+        onChange={(e) =&gt; setForm({ ...form, [name]: e.target.value })} /&gt;
+    &lt;/label&gt;
+  );
+
+  async function submit(event) {
+    event.preventDefault();
+    try {
+      const { code } = await api(&#x27;/bookings&#x27;, &#x27;POST&#x27;, { ...form, carId: id });
+      navigate(`/rezervimi-im?kodi=${code}`);
+    } catch (e) {
+      setError(e.message);
+    }
+  }
+
+  return (
+    &lt;form className=&quot;wrap page card&quot; onSubmit={submit}&gt;
+      &lt;h1&gt;Rezervo {car?.brand} {car?.model}&lt;/h1&gt;
+      {field(&#x27;start&#x27;, &#x27;Marrja&#x27;, &#x27;date&#x27;)}
+      {field(&#x27;end&#x27;, &#x27;Kthimi&#x27;, &#x27;date&#x27;)}
+      {field(&#x27;name&#x27;, &#x27;Emri dhe mbiemri&#x27;, &#x27;text&#x27;)}
+      {field(&#x27;email&#x27;, &#x27;Email&#x27;, &#x27;email&#x27;)}
+      {field(&#x27;phone&#x27;, &#x27;Telefoni&#x27;, &#x27;tel&#x27;)}
+      {price.data &amp;&amp; &lt;p&gt;{price.data.days} ditë, gjithsej &lt;strong&gt;{price.data.total} €&lt;/strong&gt;&lt;/p&gt;}
+      {(error || price.error) &amp;&amp; &lt;p className=&quot;error&quot;&gt;{error || price.error}&lt;/p&gt;}
+      &lt;button disabled={!price.data}&gt;Konfirmo rezervimin&lt;/button&gt;
+    &lt;/form&gt;
+  );
+}
+</pre></details></section>
+<section class="f"><h3>Skedari 4 nga 5: client/src/MyBooking.jsx</h3><div class="b"><button class="k n" type="button" data-n="client/src/MyBooking.jsx">1. Kopjo emrin</button><button class="k" type="button">2. Kopjo kodin</button></div><details><summary>Shiko kodin</summary><pre>
+import { useEffect, useState } from &#x27;react&#x27;;
+import { useSearchParams } from &#x27;react-router-dom&#x27;;
+import { api } from &#x27;./api.js&#x27;;
+import { showDate } from &#x27;./dates.js&#x27;;
+
+const STATUS = { confirmed: &#x27;I konfirmuar&#x27;, completed: &#x27;I përfunduar&#x27;, cancelled: &#x27;I anuluar&#x27; };
+
+export default function MyBooking() {
+  const [params, setParams] = useSearchParams();
+  const code = params.get(&#x27;kodi&#x27;);
+  const [booking, setBooking] = useState(null);
+  const [error, setError] = useState(&#x27;&#x27;);
+
+  // Ekzekuton kërkesën dhe e shfaq gabimin nëse ka.
+  const run = (task) =&gt; { setError(&#x27;&#x27;); return task().catch((e) =&gt; setError(e.message)); };
+  const load = async () =&gt; setBooking(await api(`/bookings/${code}`));
+  useEffect(() =&gt; { setBooking(null); if (code) run(load); }, [code]);
+
+  function find(event) {
+    event.preventDefault();
+    setParams({ kodi: event.target.code.value.trim() });
+  }
+  function cancel(event) {
+    event.preventDefault();
+    const email = event.target.email.value;
+    run(async () =&gt; { await api(`/bookings/${code}/cancel`, &#x27;POST&#x27;, { email }); await load(); });
+  }
+
+  return (
+    &lt;div className=&quot;wrap page&quot;&gt;
+      &lt;h1&gt;Rezervimi im&lt;/h1&gt;
+      &lt;form className=&quot;card&quot; onSubmit={find}&gt;
+        &lt;label&gt;Kodi i rezervimit&lt;input name=&quot;code&quot; required placeholder=&quot;UD-XXXXXXXX&quot; /&gt;&lt;/label&gt;
+        &lt;button&gt;Gjej rezervimin&lt;/button&gt;
+      &lt;/form&gt;
+      {error &amp;&amp; &lt;p className=&quot;error&quot;&gt;{error}&lt;/p&gt;}
+      {booking &amp;&amp; (
+        &lt;div className=&quot;card&quot;&gt;
+          &lt;h2&gt;{booking.code}&lt;/h2&gt;
+          &lt;p&gt;{STATUS[booking.status]}. Ruaje këtë kod.&lt;/p&gt;
+          &lt;p&gt;{booking.car}, {booking.name}&lt;/p&gt;
+          &lt;p&gt;{showDate(booking.start)} deri më {showDate(booking.end)}&lt;/p&gt;
+          &lt;p&gt;&lt;strong&gt;{booking.total} €&lt;/strong&gt; paguhen kur e merr makinën&lt;/p&gt;
+          {booking.status === &#x27;confirmed&#x27; &amp;&amp; (
+            &lt;form className=&quot;card&quot; onSubmit={cancel}&gt;
+              &lt;label&gt;Për anulim shkruaj emailin&lt;input name=&quot;email&quot; type=&quot;email&quot; required /&gt;&lt;/label&gt;
+              &lt;button&gt;Anulo rezervimin&lt;/button&gt;
+            &lt;/form&gt;
+          )}
+        &lt;/div&gt;
+      )}
+    &lt;/div&gt;
+  );
+}
+</pre></details></section>
+<section class="f"><h3>Skedari 5 nga 5: client/src/dates.js</h3><div class="b"><button class="k n" type="button" data-n="client/src/dates.js">1. Kopjo emrin</button><button class="k" type="button">2. Kopjo kodin</button></div><details><summary>Shiko kodin</summary><pre>
+// Datat mbahen si tekst &quot;VVVV-MM-DD&quot;, prandaj krahasohen me &lt; dhe &gt;.
+export function day(plus) {
+  const date = new Date();
+  date.setDate(date.getDate() + plus);
+  return date.toLocaleDateString(&#x27;en-CA&#x27;);
+}
+
+export const showDate = (text) =&gt; text.split(&#x27;-&#x27;).reverse().join(&#x27;.&#x27;);
+</pre></details></section>
+<h2>Shpjegimi i pjesës</h2><p><strong>Rigon Luta</strong></p>
+<p>Ti i bën datat e lira, çmimin, rezervimin dhe anulimin.</p>
+<h2>Çka bën secili skedar</h2>
+<ul>
+<li><code>server/bookings.js</code>: kontrollon datat, e llogarit çmimin, ruan dhe anulon.</li>
+<li><code>Booking.jsx</code>: formulari i rezervimit me çmimin që ndryshon sipas datave.</li>
+<li><code>MyBooking.jsx</code>: gjen rezervimin me kod dhe e anulon.</li>
+<li><code>dates.js</code>: dy funksione të vogla për datat.</li>
+<li><code>bookings.json</code>: fillon bosh, <code>[]</code>.</li>
+</ul>
+<h2>Pyetje të mundshme</h2>
+<p><strong>Kur përplasen dy rezervime?</strong> Kur <code>start &lt; b.end &amp;&amp; end &gt; b.start</code>. Marrja në ditën kur tjetri e kthen lejohet.</p>
+<p><strong>Pse çmimin e llogarit serveri?</strong> Përdoruesi mund ta ndryshonte në shfletues.</p>
+<p><strong>Pse s'ka rezervim të dyfishtë?</strong> Kontrolli dhe ruajtja bëhen bashkë brenda <code>update</code>, një kërkesë pas tjetrës.</p>
+<p><strong>Pse duhet emaili për anulim?</strong> Që dikush që e ka vetëm kodin të mos ta anulojë.</p>
+<h2>Si niset</h2>
+<p>Duhen të pesta pjesët bashkë në dosjen <code>udha</code> (ose <code>node krijo-udha.cjs</code>, që i krijon vetë).</p>
+<ol>
+<li><code>npm install</code> (vetëm herën e parë)</li>
+<li><code>npm run dev</code></li>
+<li>Hap <code>http://localhost:5173</code>. Paneli i stafit është te <code>/admin</code>, fjalëkalimi <code>udha2026</code>.</li>
+</ol></main><script>document.querySelectorAll('.k').forEach(function(b){b.onclick=function(){
+var f=b.closest('.f'),t=b.dataset.n||f.querySelector('pre').textContent;
+function ok(){b.classList.add('ok');b.textContent=(b.dataset.n?'1. Emri':'2. Kodi')+' u kopjua ✓'}
+function old(){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();var y=document.execCommand('copy');a.remove();if(y)ok();else{f.querySelector('details').open=true;b.textContent='Kopjoje me dorë'}}
+if(navigator.clipboard)navigator.clipboard.writeText(t).then(ok,old);else old()}})</script></body></html>
