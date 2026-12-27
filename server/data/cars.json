@@ -1,0 +1,12 @@
+[
+  {"id":"renault-clio","brand":"Renault","model":"Clio","year":2023,"category":"Ekonomike","transmission":"Manual","fuel":"Benzinë","seats":5,"pricePerDay":24,"color":"#d8432f","image":"","available":true},
+  {"id":"opel-corsa","brand":"Opel","model":"Corsa","year":2022,"category":"Ekonomike","transmission":"Manual","fuel":"Benzinë","seats":5,"pricePerDay":22,"color":"#e8edf1","image":"","available":true},
+  {"id":"vw-golf","brand":"Volkswagen","model":"Golf","year":2023,"category":"Kompakte","transmission":"Manual","fuel":"Naftë","seats":5,"pricePerDay":32,"color":"#2f6fd0","image":"","available":true},
+  {"id":"toyota-corolla","brand":"Toyota","model":"Corolla","year":2024,"category":"Kompakte","transmission":"Automatik","fuel":"Hibrid","seats":5,"pricePerDay":38,"color":"#9aa6b1","image":"","available":true},
+  {"id":"audi-a4","brand":"Audi","model":"A4","year":2023,"category":"Sedan","transmission":"Automatik","fuel":"Naftë","seats":5,"pricePerDay":58,"color":"#39424b","image":"","available":true},
+  {"id":"mercedes-c","brand":"Mercedes-Benz","model":"C-Class","year":2024,"category":"Sedan","transmission":"Automatik","fuel":"Hibrid","seats":5,"pricePerDay":72,"color":"#c3cad1","image":"","available":true},
+  {"id":"dacia-duster","brand":"Dacia","model":"Duster","year":2023,"category":"SUV","transmission":"Manual","fuel":"Benzinë","seats":5,"pricePerDay":39,"color":"#b5703a","image":"","available":true},
+  {"id":"hyundai-tucson","brand":"Hyundai","model":"Tucson","year":2024,"category":"SUV","transmission":"Automatik","fuel":"Hibrid","seats":5,"pricePerDay":55,"color":"#3f7f86","image":"","available":true},
+  {"id":"bmw-x3","brand":"BMW","model":"X3","year":2023,"category":"SUV","transmission":"Automatik","fuel":"Naftë","seats":5,"pricePerDay":85,"color":"#f2f4f6","image":"","available":true},
+  {"id":"mercedes-vito","brand":"Mercedes-Benz","model":"Vito","year":2022,"category":"Van","transmission":"Manual","fuel":"Naftë","seats":9,"pricePerDay":75,"color":"#aeb8c1","image":"","available":true}
+]
