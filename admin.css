@@ -1,0 +1,4 @@
+.row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+.card.row { justify-content: space-between; }
+.row select { width: auto; }
+.car-form { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
